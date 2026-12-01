@@ -210,6 +210,8 @@ impl VirtualDevice {
             // rxc_listen() is not polled with the stack mid-reset.
             if self.reset_rx.try_recv().is_ok() {
                 self.reboot();
+                // Start rejoin right away
+                continue;
             }
 
             let mut reboot = false;
