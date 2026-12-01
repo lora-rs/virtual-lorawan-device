@@ -45,6 +45,12 @@ type DeviceStack = Device<
     ResetHandler,
 >;
 
+/// The McKEKey for multicast session key derivation.
+#[cfg(feature = "multicast")]
+fn mcke_key() -> lorawan_device::async_device::McRootKey {
+    lorawan_device::async_device::McRootKey::from_str("00000000000000000000000000000000").unwrap()
+}
+
 pub struct VirtualDevice {
     label: String,
     metrics_sender: metrics::Sender,
@@ -149,18 +155,20 @@ impl VirtualDevice {
         device.enable_class_c();
 
         #[cfg(feature = "multicast")]
-        device.set_multicast_ke_key(lorawan_device::async_device::McRootKey::from_str(
-            "3371C1F28C755A5D328DFDD6E01A32ED",
-        )?);
+        device.set_multicast_ke_key(mcke_key());
 
         Ok(device)
     }
 
     /// Handle the stack-requested reboot. The stack already dropped the session
-    /// and reloaded the persisted identity; restore Class C and rejoin.
+    /// and reloaded the persisted identity; restore Class C, the McKEKey and
+    /// rejoin.
     fn reboot(&mut self) {
         info!("{} reboot requested, rejoining", self.label);
         self.device.enable_class_c();
+        // A stack reset drops the multicast state, including the McKEKey.
+        #[cfg(feature = "multicast")]
+        self.device.set_multicast_ke_key(mcke_key());
         self.state = State::NotJoined;
     }
 
@@ -277,6 +285,10 @@ impl VirtualDevice {
                 }
             }
             SendResponse::RxComplete => {}
+            #[cfg(feature = "multicast")]
+            SendResponse::Multicast(mc_response) => {
+                info!("{} multicast response: {:?}", self.label, mc_response);
+            }
         }
         println!("{}", self.secs_between_transmits);
         Ok(Duration::from_secs(self.secs_between_transmits))
