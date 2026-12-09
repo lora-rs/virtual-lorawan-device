@@ -169,14 +169,14 @@ impl Timer for VirtualTimer {
         self.0 = Instant::now();
     }
 
-    async fn at(&mut self, millis: u64) {
+    async fn at(&self, millis: u64) {
         let delay = millis.saturating_sub(self.0.elapsed().as_millis() as u64);
         if delay > 0 {
             sleep(Duration::from_millis(delay)).await;
         }
     }
 
-    async fn delay_ms(&mut self, millis: u64) {
+    async fn delay_ms(&self, millis: u64) {
         tokio::time::sleep(Duration::from_millis(millis)).await;
     }
 }
