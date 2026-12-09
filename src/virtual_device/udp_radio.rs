@@ -57,7 +57,7 @@ impl UdpRadio {
     }
 
     pub async fn timer(&mut self, future_time: u32) {
-        let timeout_id = rand::random::<usize>();
+        let timeout_id = rand::random::<u32>() as usize;
         self.timeout_id = timeout_id;
         // units are in millis here because
         // the lorawan device stack operates in millis
