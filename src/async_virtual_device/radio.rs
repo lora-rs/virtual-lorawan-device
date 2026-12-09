@@ -130,14 +130,20 @@ impl VirtualRadio {
                     radio::SpreadingFactor::from(rx.pull_resp.data.txpk.datr.spreading_factor()),
                     rx.pull_resp.data.txpk.datr.bandwidth().into(),
                 );
-                if rx_config.rf.bb.sf == sf && rx_config.rf.bb.bw == bw {
+                let Some(bb) = rx_config.rf.modulation.lora() else {
+                    warn!(
+                        "Received a packet while the RX is configured for a non-LoRa modulation, dropping it"
+                    );
+                    return Ok(None);
+                };
+                if bb.sf == sf && bb.bw == bw {
                     let len = rx.pull_resp.data.txpk.data.len();
                     buf[..len].copy_from_slice(&rx.pull_resp.data.txpk.data.data());
                     Ok(Some((len, RxQuality::new(-86, 1))))
                 } else {
                     warn!(
                         "Received packet with SF {:?} and BW {:?} but expected SF {:?} and BW {:?}",
-                        sf, bw, rx_config.rf.bb.sf, rx_config.rf.bb.bw
+                        sf, bw, bb.sf, bb.bw
                     );
                     Ok(None)
                 }
@@ -163,14 +169,14 @@ impl Timer for VirtualTimer {
         self.0 = Instant::now();
     }
 
-    async fn at(&mut self, millis: u64) {
+    async fn at(&self, millis: u64) {
         let delay = millis.saturating_sub(self.0.elapsed().as_millis() as u64);
         if delay > 0 {
             sleep(Duration::from_millis(delay)).await;
         }
     }
 
-    async fn delay_ms(&mut self, millis: u64) {
+    async fn delay_ms(&self, millis: u64) {
         tokio::time::sleep(Duration::from_millis(millis)).await;
     }
 }

@@ -1,5 +1,5 @@
 use lorawan_device::nb_device::radio;
-use rand::Rng;
+use rand::RngExt;
 use semtech_udp::push_data::RxPkV1;
 use semtech_udp::{push_data, CodingRate, DataRate};
 
@@ -10,7 +10,8 @@ pub(crate) fn tx_request_to_rxpk(
     tx_power: i8,
 ) -> push_data::Packet {
     use push_data::{Packet, RxPk, CRC};
-    let jitter = rand::thread_rng().gen_range(-2..=2);
+    let jitter: i8 = rand::rng()
+        .sample(rand::distr::Uniform::new_inclusive(-2i8, 2).unwrap());
     // RSSI is a negative dBm value at the receiver: apply a nominal path
     // loss so the reported value stays in a realistic range while still
     // reflecting the TX power.
@@ -60,11 +61,11 @@ impl Default for Settings {
             rf_config: radio::RfConfig {
                 frequency: 903000000,
 
-                bb: radio::BaseBandModulationParams::new(
+                modulation: radio::Modulation::LoRa(radio::BaseBandModulationParams::new(
                     radio::SpreadingFactor::_7,
                     radio::Bandwidth::_125KHz,
                     radio::CodingRate::_4_5,
-                ),
+                )),
                 max_payload_len: u8::MAX,
             },
         }
@@ -79,11 +80,21 @@ impl From<radio::RfConfig> for Settings {
 
 impl Settings {
     pub fn get_datr(&self) -> DataRate {
-        DataRate::new(self.rf_config.bb.sf, self.rf_config.bb.bw)
+        let bb = self
+            .rf_config
+            .modulation
+            .lora()
+            .expect("expected LoRa modulation");
+        DataRate::new(bb.sf, bb.bw)
     }
 
     pub fn get_codr(&self) -> CodingRate {
-        match self.rf_config.bb.cr {
+        let bb = self
+            .rf_config
+            .modulation
+            .lora()
+            .expect("expected LoRa modulation");
+        match bb.cr {
             radio::CodingRate::_4_5 => CodingRate::_4_5,
             radio::CodingRate::_4_6 => CodingRate::_4_6,
             radio::CodingRate::_4_7 => CodingRate::_4_7,
