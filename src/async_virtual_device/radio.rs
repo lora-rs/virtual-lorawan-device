@@ -130,14 +130,20 @@ impl VirtualRadio {
                     radio::SpreadingFactor::from(rx.pull_resp.data.txpk.datr.spreading_factor()),
                     rx.pull_resp.data.txpk.datr.bandwidth().into(),
                 );
-                if rx_config.rf.bb.sf == sf && rx_config.rf.bb.bw == bw {
+                let Some(bb) = rx_config.rf.modulation.lora() else {
+                    warn!(
+                        "Received a packet while the RX is configured for a non-LoRa modulation, dropping it"
+                    );
+                    return Ok(None);
+                };
+                if bb.sf == sf && bb.bw == bw {
                     let len = rx.pull_resp.data.txpk.data.len();
                     buf[..len].copy_from_slice(&rx.pull_resp.data.txpk.data.data());
                     Ok(Some((len, RxQuality::new(-86, 1))))
                 } else {
                     warn!(
                         "Received packet with SF {:?} and BW {:?} but expected SF {:?} and BW {:?}",
-                        sf, bw, rx_config.rf.bb.sf, rx_config.rf.bb.bw
+                        sf, bw, bb.sf, bb.bw
                     );
                     Ok(None)
                 }
