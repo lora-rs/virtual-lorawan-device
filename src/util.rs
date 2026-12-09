@@ -1,5 +1,5 @@
 use lorawan_device::nb_device::radio;
-use rand::Rng;
+use rand::RngExt;
 use semtech_udp::push_data::RxPkV1;
 use semtech_udp::{push_data, CodingRate, DataRate};
 
@@ -10,7 +10,8 @@ pub(crate) fn tx_request_to_rxpk(
     tx_power: i8,
 ) -> push_data::Packet {
     use push_data::{Packet, RxPk, CRC};
-    let jitter = rand::thread_rng().gen_range(-2..=2);
+    let jitter: i8 = rand::rng()
+        .sample(rand::distr::Uniform::new_inclusive(-2i8, 2).unwrap());
     // RSSI is a negative dBm value at the receiver: apply a nominal path
     // loss so the reported value stays in a realistic range while still
     // reflecting the TX power.
