@@ -60,11 +60,11 @@ impl Default for Settings {
             rf_config: radio::RfConfig {
                 frequency: 903000000,
 
-                bb: radio::BaseBandModulationParams::new(
+                modulation: radio::Modulation::LoRa(radio::BaseBandModulationParams::new(
                     radio::SpreadingFactor::_7,
                     radio::Bandwidth::_125KHz,
                     radio::CodingRate::_4_5,
-                ),
+                )),
                 max_payload_len: u8::MAX,
             },
         }
@@ -79,11 +79,21 @@ impl From<radio::RfConfig> for Settings {
 
 impl Settings {
     pub fn get_datr(&self) -> DataRate {
-        DataRate::new(self.rf_config.bb.sf, self.rf_config.bb.bw)
+        let bb = self
+            .rf_config
+            .modulation
+            .lora()
+            .expect("expected LoRa modulation");
+        DataRate::new(bb.sf, bb.bw)
     }
 
     pub fn get_codr(&self) -> CodingRate {
-        match self.rf_config.bb.cr {
+        let bb = self
+            .rf_config
+            .modulation
+            .lora()
+            .expect("expected LoRa modulation");
+        match bb.cr {
             radio::CodingRate::_4_5 => CodingRate::_4_5,
             radio::CodingRate::_4_6 => CodingRate::_4_6,
             radio::CodingRate::_4_7 => CodingRate::_4_7,
