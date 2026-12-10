@@ -1046,7 +1046,7 @@ dependencies = [
 [[package]]
 name = "lora-modulation"
 version = "0.1.5"
-source = "git+https://github.com/lora-rs/lora-rs.git?branch=main#90bf144d8876609eb178008221d7ce65dbee554e"
+source = "git+https://github.com/lora-rs/lora-rs.git?branch=main#5a5069235060fe55d6aea1ddc422f2425d47e2b2"
 dependencies = [
  "defmt 0.3.101",
 ]
@@ -1054,7 +1054,7 @@ dependencies = [
 [[package]]
 name = "lorawan"
 version = "0.9.1"
-source = "git+https://github.com/lora-rs/lora-rs.git?branch=main#90bf144d8876609eb178008221d7ce65dbee554e"
+source = "git+https://github.com/lora-rs/lora-rs.git?branch=main#5a5069235060fe55d6aea1ddc422f2425d47e2b2"
 dependencies = [
  "aes",
  "cmac",
@@ -1067,7 +1067,7 @@ dependencies = [
 [[package]]
 name = "lorawan-device"
 version = "0.12.2"
-source = "git+https://github.com/lora-rs/lora-rs.git?branch=main#90bf144d8876609eb178008221d7ce65dbee554e"
+source = "git+https://github.com/lora-rs/lora-rs.git?branch=main#5a5069235060fe55d6aea1ddc422f2425d47e2b2"
 dependencies = [
  "defmt 0.3.101",
  "document-features",
@@ -1083,7 +1083,7 @@ dependencies = [
 [[package]]
 name = "lorawan-macros"
 version = "0.1.0"
-source = "git+https://github.com/lora-rs/lora-rs.git?branch=main#90bf144d8876609eb178008221d7ce65dbee554e"
+source = "git+https://github.com/lora-rs/lora-rs.git?branch=main#5a5069235060fe55d6aea1ddc422f2425d47e2b2"
 dependencies = [
  "proc-macro2",
  "quote",
