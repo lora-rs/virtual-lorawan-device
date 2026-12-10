@@ -52,7 +52,7 @@ impl PhyRxTx for VirtualRadio {
     const ANTENNA_GAIN: i8 = 0;
     const MAX_RADIO_POWER: u8 = 26;
 
-    async fn tx(&mut self, config: TxConfig, buf: &[u8]) -> Result<u32, Self::PhyError> {
+    async fn tx(&mut self, config: TxConfig, buf: &[u8]) -> Result<(), Self::PhyError> {
         let tmst = self.time.elapsed().as_micros() as u32;
         let settings = Settings::from(config.rf);
         info!(
@@ -65,8 +65,7 @@ impl PhyRxTx for VirtualRadio {
         self.client_tx
             .send(packet)
             .await
-            .map_err(|_| Error::SendingUplinktoUdpRadio)?;
-        Ok(0)
+            .map_err(|_| Error::SendingUplinktoUdpRadio)
     }
 
     async fn setup_rx(&mut self, config: RxConfig) -> Result<(), Self::PhyError> {
