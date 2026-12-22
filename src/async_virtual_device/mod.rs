@@ -4,12 +4,11 @@ pub mod radio;
 
 use radio::*;
 
-use crate::{metrics, settings, Credentials, DownlinkSender, Result};
+use crate::{metrics, settings, Credentials, Result};
 
-use log::{debug, error, info, warn};
+use log::{error, info};
 use lorawan_device::async_device::{
-    radio::{PhyRxTx, RxConfig, Timer},
-    Device, Downlink, JoinResponse, NetworkCredentials, SendResponse, Timings,
+    Device, Downlink, JoinResponse, NetworkCredentials, SendResponse,
 };
 use lorawan_device::region::Configuration;
 use lorawan_device::{AppEui, AppKey, DevEui, DeviceHandler, JoinMode};
@@ -17,7 +16,7 @@ pub use semtech_udp::client_runtime::{ClientTx, DownlinkRequest};
 use std::str::FromStr;
 use std::time::Instant;
 use tokio::{
-    sync::mpsc,
+    sync::{mpsc, oneshot},
     time::{sleep, Duration},
 };
 
@@ -61,6 +60,8 @@ pub struct VirtualDevice {
     device: DeviceStack,
     state: State,
     reset_rx: mpsc::UnboundedReceiver<()>,
+    smoke_test_tx: Option<oneshot::Sender<()>>,
+    smoke_test_done: bool,
 }
 
 enum State {
@@ -80,6 +81,7 @@ impl VirtualDevice {
         secs_between_transmits: u64,
         secs_between_join_transmits: u64,
         region: settings::Region,
+        smoke_test_tx: Option<oneshot::Sender<()>>,
     ) -> Result<(DS, Self)> {
         let (sender, receiver) = mpsc::channel(100);
         let (reset_tx, reset_rx) = mpsc::unbounded_channel();
@@ -102,6 +104,8 @@ impl VirtualDevice {
                 device,
                 state: State::NotJoined,
                 reset_rx,
+                smoke_test_tx,
+                smoke_test_done: false,
             },
         ))
     }
@@ -200,6 +204,10 @@ impl VirtualDevice {
                 }
             };
 
+            if self.smoke_test_done {
+                return Ok(());
+            }
+
             // The certification protocol can override the uplink periodicity.
             if let Some(seconds) = self.device.get_override_periodicity() {
                 duration = Duration::from_secs(seconds.into());
@@ -281,9 +289,15 @@ impl VirtualDevice {
         match send_response {
             SendResponse::SessionExpired => {}
             SendResponse::NoAck => {}
-            SendResponse::DownlinkReceived(fcnt) => {
+            SendResponse::DownlinkReceived(_fcnt) => {
                 while let Some(downlink) = self.device.take_downlink() {
                     self.handle_downlink(downlink, false);
+                }
+                if let Some(tx) = self.smoke_test_tx.take() {
+                    info!("{} smoke test complete", self.label);
+                    let _ = tx.send(());
+                    self.smoke_test_done = true;
+                    return Ok(Duration::from_secs(0));
                 }
             }
             SendResponse::RxComplete => {}
