@@ -125,7 +125,7 @@ impl VirtualDevice {
             time,
             rx_config: None,
         };
-        let timer = VirtualTimer(time);
+        let timer = VirtualTimer::new(time);
 
         #[cfg(feature = "persistence")]
         let mut device = {
