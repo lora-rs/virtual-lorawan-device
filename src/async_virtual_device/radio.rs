@@ -161,15 +161,29 @@ impl Timings for VirtualRadio {
     }
 }
 
-pub struct VirtualTimer(pub Instant);
+pub struct VirtualTimer {
+    /// Power-on anchor, for `now_ms`.
+    origin: Instant,
+    /// One-shot anchor for `at`, moved by `reset`.
+    anchor: Instant,
+}
+
+impl VirtualTimer {
+    pub fn new(now: Instant) -> Self {
+        Self {
+            origin: now,
+            anchor: now,
+        }
+    }
+}
 
 impl Timer for VirtualTimer {
     fn reset(&mut self) {
-        self.0 = Instant::now();
+        self.anchor = Instant::now();
     }
 
     async fn at(&self, millis: u64) {
-        let delay = millis.saturating_sub(self.0.elapsed().as_millis() as u64);
+        let delay = millis.saturating_sub(self.anchor.elapsed().as_millis() as u64);
         if delay > 0 {
             sleep(Duration::from_millis(delay)).await;
         }
@@ -177,5 +191,9 @@ impl Timer for VirtualTimer {
 
     async fn delay_ms(&self, millis: u64) {
         tokio::time::sleep(Duration::from_millis(millis)).await;
+    }
+
+    async fn now_ms(&self) -> Option<u64> {
+        Some(self.origin.elapsed().as_millis() as u64)
     }
 }
