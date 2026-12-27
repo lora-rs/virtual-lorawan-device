@@ -151,8 +151,7 @@ impl VirtualDevice {
             rand_core::OsRng,
         );
 
-        // TODO: Make Class C optional
-        device.enable_class_c();
+        // The join runs as class A: Class C is enabled once it succeeds.
 
         #[cfg(feature = "multicast")]
         device.set_multicast_ke_key(mcke_key());
@@ -161,11 +160,9 @@ impl VirtualDevice {
     }
 
     /// Handle the stack-requested reboot. The stack already dropped the session
-    /// and reloaded the persisted identity; restore Class C, the McKEKey and
-    /// rejoin.
+    /// and reloaded the persisted identity; restore the McKEKey and rejoin.
     fn reboot(&mut self) {
         info!("{} reboot requested, rejoining", self.label);
-        self.device.enable_class_c();
         // A stack reset drops the multicast state, including the McKEKey.
         #[cfg(feature = "multicast")]
         self.device.set_multicast_ke_key(mcke_key());
@@ -259,6 +256,7 @@ impl VirtualDevice {
         match join_response {
             JoinResponse::JoinSuccess => {
                 self.state = State::Joined;
+                self.device.enable_class_c();
                 info!("{} joined successfully", self.label);
                 Ok(Duration::from_secs(0))
             }
