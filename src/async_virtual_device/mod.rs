@@ -7,6 +7,7 @@ use radio::*;
 use crate::{metrics, settings, Credentials, DownlinkSender, Result};
 
 use log::{debug, error, info, warn};
+use lorawan::types::DeviceClass;
 use lorawan_device::async_device::{
     radio::{PhyRxTx, RxConfig, Timer},
     Device, Downlink, JoinResponse, NetworkCredentials, SendResponse, Timings,
@@ -215,7 +216,13 @@ impl VirtualDevice {
             tokio::select!(
                 _ = sleep(duration) => {},
                 _ = self.reset_rx.recv() => reboot = true,
-                result = self.device.rxc_listen() => {
+                // Only Class C listens continuously.
+                result = async {
+                    if !matches!(self.device.device_class(), DeviceClass::C) {
+                        std::future::pending::<()>().await;
+                    }
+                    self.device.rxc_listen().await
+                } => {
                     match result {
                         Ok(response) => {
                             println!("response: {:?}", response);
