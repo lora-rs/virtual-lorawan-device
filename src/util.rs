@@ -10,8 +10,7 @@ pub(crate) fn tx_request_to_rxpk(
     tx_power: i8,
 ) -> push_data::Packet {
     use push_data::{Packet, RxPk, CRC};
-    let jitter: i8 = rand::rng()
-        .sample(rand::distr::Uniform::new_inclusive(-2i8, 2).unwrap());
+    let jitter: i8 = rand::rng().sample(rand::distr::Uniform::new_inclusive(-2i8, 2).unwrap());
     // RSSI is a negative dBm value at the receiver: apply a nominal path
     // loss so the reported value stays in a realistic range while still
     // reflecting the TX power.
