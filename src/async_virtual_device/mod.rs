@@ -172,7 +172,7 @@ impl VirtualDevice {
         self.state = State::NotJoined;
     }
 
-    pub async fn run(mut self) -> Result {
+    pub async fn run(mut self, shutdown: triggered::Listener) -> Result {
         // stagger the starts slightly
         let random = rand::random::<u64>() % 1000;
         sleep(Duration::from_millis(random)).await;
@@ -218,6 +218,7 @@ impl VirtualDevice {
             tokio::select!(
                 _ = sleep(duration) => {},
                 _ = self.reset_rx.recv() => reboot = true,
+                _ = shutdown.clone() => return Ok(()),
                 result = self.device.rxc_listen() => {
                     match result {
                         Ok(response) => {
