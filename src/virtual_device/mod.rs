@@ -81,7 +81,7 @@ impl VirtualDevice {
         ))
     }
 
-    pub async fn run(mut self) -> Result<()> {
+    pub async fn run(mut self, _shutdown: triggered::Listener) -> Result<()> {
         // stagger the starts slightly
         let random = rand::random::<u64>() % 1000;
         sleep(Duration::from_millis(random)).await;

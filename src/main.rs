@@ -119,8 +119,9 @@ async fn main() -> Result<()> {
 
             senders.push(packet_sender);
 
+            let shutdown = trigger_listener.clone();
             tokio::spawn(async move {
-                if let Err(e) = virtual_device.run().await {
+                if let Err(e) = virtual_device.run(shutdown).await {
                     error!("{} device threw error: {:?}", label, e)
                 }
             });
