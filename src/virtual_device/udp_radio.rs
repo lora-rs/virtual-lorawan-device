@@ -5,7 +5,7 @@ use semtech_udp::client_runtime::{ClientTx, DownlinkRequest};
 use std::time::{Duration, Instant};
 pub use tokio::sync::mpsc;
 use tokio::time::sleep;
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 // I need some intermediate event because of Lifetimes
 // maybe there's a cleaner way of doing this
 pub enum IntermediateEvent {

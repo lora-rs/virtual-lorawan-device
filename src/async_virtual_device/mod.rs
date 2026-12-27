@@ -240,7 +240,7 @@ impl VirtualDevice {
     }
 
     async fn do_join(&mut self) -> Result<Duration> {
-        let join_response = self
+        let join_response = match self
             .device
             .join(&JoinMode::OTAA {
                 deveui: self.credentials.deveui().clone(),
@@ -248,7 +248,13 @@ impl VirtualDevice {
                 appkey: self.credentials.appkey().clone(),
             })
             .await
-            .map_err(|e| crate::Error::AsyncLorawanRadio(e))?;
+        {
+            Ok(response) => response,
+            Err(e) => {
+                error!("{} join refused: {e:?}", self.label);
+                return Err(crate::Error::AsyncLorawanRadio(e));
+            }
+        };
 
         match join_response {
             JoinResponse::JoinSuccess => {
@@ -257,14 +263,21 @@ impl VirtualDevice {
                 Ok(Duration::from_secs(0))
             }
             JoinResponse::NoJoinAccept => {
-                error!("{} failed to join", self.label);
+                error!(
+                    "{} failed to join, retrying in {} s",
+                    self.label, self.secs_between_join_transmits
+                );
                 Ok(Duration::from_secs(self.secs_between_join_transmits))
+            }
+            JoinResponse::DutyCycleBackoff(remaining_ms) => {
+                info!("{} join backoff pending: {} ms", self.label, remaining_ms);
+                Ok(Duration::from_millis(u64::from(remaining_ms) + 1))
             }
         }
     }
 
     async fn do_send(&mut self) -> Result<Duration> {
-        let send_response = self
+        let send_response = match self
             .device
             .send(
                 &vec![
@@ -277,7 +290,13 @@ impl VirtualDevice {
                 true,
             )
             .await
-            .map_err(|e| crate::Error::AsyncLorawanRadio(e))?;
+        {
+            Ok(response) => response,
+            Err(e) => {
+                error!("{} send refused: {e:?}", self.label);
+                return Err(crate::Error::AsyncLorawanRadio(e));
+            }
+        };
         match send_response {
             SendResponse::SessionExpired => {}
             SendResponse::NoAck => {}
@@ -287,6 +306,10 @@ impl VirtualDevice {
                 }
             }
             SendResponse::RxComplete => {}
+            SendResponse::DutyCycleBackoff(remaining_ms) => {
+                info!("{} send backoff pending: {} ms", self.label, remaining_ms);
+                return Ok(Duration::from_millis(u64::from(remaining_ms) + 1));
+            }
             #[cfg(feature = "multicast")]
             SendResponse::Multicast(mc_response) => {
                 info!("{} multicast response: {:?}", self.label, mc_response);

@@ -109,6 +109,7 @@ impl VirtualDevice {
                 .recv()
                 .await
                 .expect("Channel unexpectedly closed");
+            let retry_event = event.clone();
             let response = {
                 match event {
                     IntermediateEvent::NewSession => {
@@ -144,6 +145,23 @@ impl VirtualDevice {
                     }
                 }
             };
+            if let Ok(LorawanResponse::DutyCycleBackoff(remaining_ms)) = &response {
+                info!("{:8} backoff pending: {} ms", self.label, remaining_ms);
+                // Retry only a join or an uplink: re-running a radio event
+                // would deliver its downlink frame again.
+                if matches!(
+                    retry_event,
+                    IntermediateEvent::NewSession | IntermediateEvent::SendPacket(..)
+                ) {
+                    let sender = self.sender.clone();
+                    let delay = Duration::from_millis(u64::from(*remaining_ms) + 1);
+                    tokio::spawn(async move {
+                        sleep(delay).await;
+                        let _ = send(&sender, retry_event).await;
+                    });
+                }
+                continue;
+            }
             let (send_uplink, confirmed) = {
                 let (mut send_uplink, mut confirmed) = (false, true);
                 match response {
@@ -224,6 +242,7 @@ impl VirtualDevice {
                         LorawanResponse::JoinRequestSending => {
                             info!("{:8} Join Request Sending", self.label)
                         }
+                        LorawanResponse::DutyCycleBackoff(_) => (),
                     },
                     // silent errors since we receive radio frames for other devices
                     Err(_err) => (),
